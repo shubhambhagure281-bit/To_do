@@ -4,6 +4,7 @@ import android.database.Cursor;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,23 +13,27 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
     private EditText etId, etName, etRoll, etSearch;
-    private Button btnAdd, btnUpdate, btnDelete;
-    private ListView lvTasks;
     private TextView tvResult, tvCount;
     private ArrayList<String> taskList;
     private ArrayAdapter<String> adapter;
-    private int selectedPosition = -1;
-    private DHelper myDb;
+    private Task myDb;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,17 +46,20 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        myDb = new DHelper(this);
+        myDb = new Task(this);
+        
+        // Check Firebase Connection
+        checkFirebaseConnection();
 
         // Initialize Views
         etId = findViewById(R.id.et_id);
         etName = findViewById(R.id.et_name);
         etRoll = findViewById(R.id.et_roll);
         etSearch = findViewById(R.id.et_search);
-        btnAdd = findViewById(R.id.btn_add);
-        btnUpdate = findViewById(R.id.btn_update);
-        btnDelete = findViewById(R.id.btn_delete);
-        lvTasks = findViewById(R.id.lv_tasks);
+        Button btnAdd = findViewById(R.id.btn_add);
+        Button btnUpdate = findViewById(R.id.btn_update);
+        Button btnDelete = findViewById(R.id.btn_delete);
+        ListView lvTasks = findViewById(R.id.lv_tasks);
         tvResult = findViewById(R.id.tv_result);
         tvCount = findViewById(R.id.tv_count);
 
@@ -61,11 +69,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Auto-fill fields when an item is clicked
         lvTasks.setOnItemClickListener((parent, view, position, id) -> {
-            selectedPosition = position;
             String selectedItem = taskList.get(position);
             
             try {
-                // Parse ID: 1, Name: John, Roll: 101
                 String[] parts = selectedItem.split(", ");
                 String idPart = parts[0].replace("ID: ", "").trim();
                 String namePart = parts[1].replace("Name: ", "").trim();
@@ -74,7 +80,8 @@ public class MainActivity extends AppCompatActivity {
                 etId.setText(idPart);
                 etName.setText(namePart);
                 etRoll.setText(rollPart);
-                tvResult.setText("Selected Student ID: " + idPart);
+                String msg = "Selected Student ID: " + idPart;
+                tvResult.setText(msg);
             } catch (Exception e) {
                 Toast.makeText(this, "Error selecting item", Toast.LENGTH_SHORT).show();
             }
@@ -153,11 +160,26 @@ public class MainActivity extends AppCompatActivity {
         refreshList();
     }
 
+    private void checkFirebaseConnection() {
+        DatabaseReference connectedRef = FirebaseDatabase.getInstance().getReference(".info/connected");
+        connectedRef.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Boolean connected = snapshot.getValue(Boolean.class);
+                if (connected != null && connected) {
+                    Log.d("FirebaseConnection", "Connected");
+                    Toast.makeText(MainActivity.this, "Firebase Connected Successfully", Toast.LENGTH_SHORT).show();
+                }
+            }
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
     private void clearFields() {
         etId.setText("");
         etName.setText("");
         etRoll.setText("");
-        selectedPosition = -1;
     }
 
     private void refreshList() {

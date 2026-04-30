@@ -53,7 +53,6 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:src="@drawable/techno"
-                app:tint="@color/white"
                 android:contentDescription="School Logo" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
